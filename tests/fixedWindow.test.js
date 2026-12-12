@@ -1,4 +1,3 @@
-
 import { checkFixedWindow } from "../src/algorithms/fixedWindow.js"
 import redis from "../src/config/redis.js"
 
