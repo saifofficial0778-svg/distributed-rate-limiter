@@ -83,4 +83,27 @@ describe("Sliding Window Counter Rate Limiter", () => {
         expect(response.headers["x-ratelimit-remaining"]).toBeDefined()
         expect(response.headers["x-ratelimit-reset"]).toBeDefined()
     })
+
+    test("should apply weight to previous window requests", async () => {
+    const [previousKey, currentKey] = getRedisKeys()
+
+    // Previous window mein 10 requests set karo
+    await redis.set(previousKey, 10)
+
+    // Current window mein request check karo
+    const result = await checkSlidingWindowCounter(
+        key,
+        windowMs,
+        20
+    )
+
+    expect(result.allowed).toBe(true)
+
+    // Current window mein 1 request add honi chahiye
+    expect(result.currentCount).toBe(1)
+
+    // Previous 10 requests ka weighted portion count hoga
+    expect(result.estimatedCount).toBeGreaterThan(1)
+    expect(result.estimatedCount).toBeLessThanOrEqual(11)
+})
 })
