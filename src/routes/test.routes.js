@@ -3,6 +3,7 @@ import { checkFixedWindow } from "../algorithms/fixedWindow.js"
 import { checkSlidingWindowLog } from "../algorithms/slidingWindowLog.js"
 import { checkSlidingWindowCounter } from "../algorithms/slidingWindowCounter.js"
 import { checkTokenBucket } from "../algorithms/tokenBucket.js"
+import { checkLeakyBucket } from "../algorithms/leakyBucket.js"
 
 
 const router = express.Router()
@@ -213,6 +214,62 @@ router.get("/token-bucket-test", async (req, res) => {
     }
 })
 
+
+router.get("/leaky-bucket-test", async (req, res) => {
+    try {
+        const capacity = 5
+        const leakInterval = 1000
+
+        const {
+            allowed,
+            queueSize,
+            retryAfterMs
+        } = await checkLeakyBucket(
+            "user:123",
+            capacity,
+            leakInterval
+        )
+
+        const remaining = Math.max(0, capacity - queueSize)
+
+        // Rate limit headers
+        res.set({
+            "X-RateLimit-Limit": capacity,
+            "X-RateLimit-Remaining": remaining
+        })
+
+        if (!allowed) {
+            const retryAfterSeconds = Math.ceil(
+                retryAfterMs / 1000
+            )
+
+            res.set("Retry-After", retryAfterSeconds)
+
+            return res.status(429).json({
+                success: false,
+                message: "Too many requests",
+                queueSize,
+                allowed,
+                retryAfter: retryAfterSeconds
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Request accepted",
+            queueSize,
+            remaining,
+            allowed,
+            retryAfterMs
+        })
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+})
 
 
 export default router
