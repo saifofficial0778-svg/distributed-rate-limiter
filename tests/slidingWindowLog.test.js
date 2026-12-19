@@ -10,7 +10,6 @@ describe("Sliding Window Log Rate Limiter", () => {
 
     afterAll(async () => {
         await redis.del("user:123")
-        await redis.quit()
     })
 
     // Test 1: Allow requests within limit
