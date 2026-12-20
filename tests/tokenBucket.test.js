@@ -3,16 +3,19 @@ import request from "supertest"
 import app from "../src/app.js"
 import redis from "../src/config/redis.js"
 
-const key = "user:123"
+const clearKeys = async () => {
+    const keys = await redis.keys("rate-limit:token-bucket:*")
+    if (keys.length > 0) await redis.del(...keys)
+}
 
 describe("Token Bucket Rate Limiter", () => {
 
     beforeEach(async () => {
-        await redis.del(key)
+        await clearKeys()
     })
 
     afterAll(async () => {
-        await redis.del(key)
+        await clearKeys()
     })
 
     test("should allow requests when tokens are available", async () => {
@@ -22,7 +25,7 @@ describe("Token Bucket Rate Limiter", () => {
 
         expect(response.status).toBe(200)
         expect(response.body.allowed).toBe(true)
-        expect(response.body.remainingTokens).toBe(9)
+        expect(response.body.remaining).toBe(9)
     })
 
     test("should reject requests when bucket is empty", async () => {
