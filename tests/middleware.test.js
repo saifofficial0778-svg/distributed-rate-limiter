@@ -104,6 +104,31 @@ describe("Rate Limiter Middleware", () => {
         }
     })
 
+    test("fails closed by default when the limiter errors", async () => {
+        // Unknown algorithm makes the service throw, simulating a
+        // limiter failure such as Redis being unavailable.
+        const app = buildApp({ algorithm: "not-a-real-algorithm", limit: 5, windowMs: 60000 })
+        const res = await request(app)
+            .get("/limited")
+            .set("x-test-user", uniqueUser())
+
+        expect(res.status).toBe(500)
+    })
+
+    test("fails open when failOpen is true and the limiter errors", async () => {
+        const app = buildApp({
+            algorithm: "not-a-real-algorithm",
+            limit: 5,
+            windowMs: 60000,
+            failOpen: true
+        })
+        const res = await request(app)
+            .get("/limited")
+            .set("x-test-user", uniqueUser())
+
+        expect(res.status).toBe(200)
+    })
+
     afterAll(async () => {
         const keys = await redis.keys("rate-limit:*:middleware-test-*")
         if (keys.length > 0) {

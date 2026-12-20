@@ -159,7 +159,7 @@ for i in $(seq 1 7); do curl -s -o /dev/null -w "%{http_code}\n" localhost:3000/
 npm test
 ```
 
-23 tests across 6 suites (Jest + Supertest), covering:
+25 tests across 6 suites (Jest + Supertest), covering:
 
 - Requests within the limit are allowed, requests over it get `429`
 - Rate-limit and `Retry-After` headers are correct
@@ -198,6 +198,7 @@ docker-compose.yml       # Redis 7 with persistence
 - **Redis as the single source of truth.** Counters live outside the Node process, so the limiter works correctly across multiple server instances behind a load balancer.
 - **Service/middleware separation.** The service knows nothing about Express, so the same logic can back a REST API, a gateway, or a background job. The middleware only translates HTTP concerns (headers, status codes) to and from the service.
 - **Consistent result shape.** Each algorithm natively returns different fields (`remainingTokens`, `queueSize`, `estimatedCount`, …). The service normalizes them so callers never special-case algorithms.
+- **Fail open or fail closed — per route.** If Redis goes down, the default is to fail closed (HTTP 500), which is safer for sensitive routes like login or payments. Setting `failOpen: true` on a route lets requests through and logs the error instead, favouring availability for general APIs.
 - **Namespaced keys.** Keys are prefixed with the algorithm name, preventing collisions between algorithms that store different Redis data types (String vs Sorted Set vs Hash).
 
 ## Tech stack
