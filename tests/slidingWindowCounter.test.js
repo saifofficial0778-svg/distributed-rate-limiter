@@ -2,6 +2,7 @@
 import request from "supertest"
 import app from "../src/app.js"
 import redis from "../src/config/redis.js"
+import { checkSlidingWindowCounter } from "../src/algorithms/slidingWindowCounter.js"
 
 const windowMs = 60000
 const key = "user:123"
@@ -21,10 +22,14 @@ describe("Sliding Window Counter Rate Limiter", () => {
 
     beforeEach(async () => {
         await redis.del(...getRedisKeys())
+        const keys = await redis.keys("rate-limit:sliding-window-counter:*")
+        if (keys.length > 0) await redis.del(...keys)
     })
 
     afterAll(async () => {
         await redis.del(...getRedisKeys())
+        const keys = await redis.keys("rate-limit:sliding-window-counter:*")
+        if (keys.length > 0) await redis.del(...keys)
     })
 
     test("should allow requests within the limit", async () => {

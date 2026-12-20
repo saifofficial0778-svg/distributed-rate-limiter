@@ -14,4 +14,13 @@ app.get("/", (req, res) => {
     })
 })
 
+// Central error handler: errors passed with next(error)
+// (for example from the rate limiter middleware) end up here.
+app.use((error, req, res, next) => {
+    res.status(500).json({
+        success: false,
+        message: error.message
+    })
+})
+
 export default app

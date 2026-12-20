@@ -6,11 +6,13 @@ import redis from "../src/config/redis.js"
 describe("Leaky Bucket Rate Limiter", () => {
 
     beforeEach(async () => {
-        await redis.del("user:123")
+        const keys = await redis.keys("rate-limit:leaky-bucket:*")
+        if (keys.length > 0) await redis.del(...keys)
     })
 
     afterAll(async () => {
-        await redis.del("user:123")
+        const keys = await redis.keys("rate-limit:leaky-bucket:*")
+        if (keys.length > 0) await redis.del(...keys)
     })
 
     test("should allow requests within queue capacity", async () => {

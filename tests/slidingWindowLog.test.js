@@ -5,11 +5,13 @@ import redis from "../src/config/redis.js"
 describe("Sliding Window Log Rate Limiter", () => {
 
     beforeEach(async () => {
-        await redis.del("user:123")
+        const keys = await redis.keys("rate-limit:sliding-window-log:*")
+        if (keys.length > 0) await redis.del(...keys)
     })
 
     afterAll(async () => {
-        await redis.del("user:123")
+        const keys = await redis.keys("rate-limit:sliding-window-log:*")
+        if (keys.length > 0) await redis.del(...keys)
     })
 
     // Test 1: Allow requests within limit
