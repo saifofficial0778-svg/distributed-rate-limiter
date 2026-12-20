@@ -64,6 +64,15 @@ export const rateLimiter = (options = {}) => {
                 // Limiter is unavailable (e.g. Redis down): let the
                 // request through, but log it so the team can alert.
                 console.error("Rate limiter unavailable, failing open:", error.message)
+                // Keep req.rateLimit defined so handlers can read it safely
+                req.rateLimit = {
+                    allowed: true,
+                    limit: config.limit ?? config.capacity ?? null,
+                    remaining: null,
+                    retryAfterSeconds: 0,
+                    resetSeconds: 0,
+                    failOpen: true
+                }
                 return next()
             }
             return next(error)

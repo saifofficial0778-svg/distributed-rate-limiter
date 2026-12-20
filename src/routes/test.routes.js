@@ -11,8 +11,8 @@ const allowedResponse = (req, res) => {
         success: true,
         message: "Request allowed",
         allowed: true,
-        limit: req.rateLimit.limit,
-        remaining: req.rateLimit.remaining
+        limit: req.rateLimit?.limit ?? null,
+        remaining: req.rateLimit?.remaining ?? null
     })
 }
 
@@ -25,31 +25,31 @@ router.get("/test", (req, res) => {
 
 router.get(
     "/fixed-window-test",
-    rateLimiter({ algorithm: "fixed-window", limit: 5, windowMs: 60000 }),
+    rateLimiter({ algorithm: "fixed-window", limit: 5, windowMs: 60000, failOpen: true }),
     allowedResponse
 )
 
 router.get(
     "/sliding-window-log-test",
-    rateLimiter({ algorithm: "sliding-window-log", limit: 5, windowMs: 60000 }),
+    rateLimiter({ algorithm: "sliding-window-log", limit: 5, windowMs: 60000, failOpen: true }),
     allowedResponse
 )
 
 router.get(
     "/sliding-window-counter-test",
-    rateLimiter({ algorithm: "sliding-window-counter", limit: 5, windowMs: 60000 }),
+    rateLimiter({ algorithm: "sliding-window-counter", limit: 5, windowMs: 60000, failOpen: true }),
     allowedResponse
 )
 
 router.get(
     "/token-bucket-test",
-    rateLimiter({ algorithm: "token-bucket", capacity: 10, refillRate: 2 }),
+    rateLimiter({ algorithm: "token-bucket", capacity: 10, refillRate: 2, failOpen: true }),
     allowedResponse
 )
 
 router.get(
     "/leaky-bucket-test",
-    rateLimiter({ algorithm: "leaky-bucket", capacity: 5, leakInterval: 1000 }),
+    rateLimiter({ algorithm: "leaky-bucket", capacity: 5, leakInterval: 1000, failOpen: true }),
     allowedResponse
 )
 
