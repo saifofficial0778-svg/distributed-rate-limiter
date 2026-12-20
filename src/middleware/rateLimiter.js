@@ -18,10 +18,16 @@ import { checkRateLimit } from "../services/rateLimiter.service.js"
 //   keyGenerator - (req) => string identifying the client.
 //                  Defaults to the client IP address.
 //   message      - message sent with the 429 response
+//   failOpen     - if true, allow the request when the limiter itself
+//                  errors (e.g. Redis is down) instead of returning 500.
+//                  Default false (fail closed): safer for sensitive
+//                  routes like login/payment. Set true on general APIs
+//                  where availability matters more than limiting.
 export const rateLimiter = (options = {}) => {
     const {
         keyGenerator = (req) => req.ip || req.socket?.remoteAddress || "unknown",
         message = "Too many requests",
+        failOpen = false,
         ...config
     } = options
 
@@ -54,6 +60,12 @@ export const rateLimiter = (options = {}) => {
 
             return next()
         } catch (error) {
+            if (failOpen) {
+                // Limiter is unavailable (e.g. Redis down): let the
+                // request through, but log it so the team can alert.
+                console.error("Rate limiter unavailable, failing open:", error.message)
+                return next()
+            }
             return next(error)
         }
     }
